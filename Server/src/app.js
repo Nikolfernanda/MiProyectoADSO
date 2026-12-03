@@ -4,18 +4,15 @@ import morgan from 'morgan';
 import { config } from './config/environment.js';
 import healthRoutes from './routes/healthRoutes.js';
 import contentRoutes from './routes/contentRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import devUserRoutes from './routes/devUserRoutes.js';
 import devContentRoutes from './routes/devContentRoutes.js';
 import { notFoundHandler, errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
-// Permitir interpretar parámetros anidados como type[$ne]
-app.set("query parser", "extended");
-
 // 0. No anunciar la tecnología del servidor (cabecera X-Powered-By: Express)
 app.disable('x-powered-by');
-
 
 // 1. Middlewares Globales de Infraestructura
 app.use(cors({
@@ -30,10 +27,13 @@ app.use(morgan(config.isProduction ? 'combined' : 'dev'));
 // 2. Montaje de Enrutadores Modulares
 app.use('/api/health', healthRoutes);
 app.use('/api/content', contentRoutes); // Público: alimenta la Landing Page
+app.use('/api/auth', authRoutes);       // Sesión 11: registro (login y logout llegan en S14-S15)
 
-// Rutas de laboratorio (Sesiones 09 y 10): todavía NO tienen autenticación
-// (llega en la Semana 3), por eso jamás se montan en producción.
-if (!config.isProduction) {
+// Rutas de laboratorio (Sesiones 09 y 10): NO tienen autenticación. Desde la
+// Sesión 11 se montan solo si se activan a propósito (ENABLE_DEV_ROUTES=true en
+// desarrollo): expuestas en internet revelarían qué correos están registrados y
+// permitirían verificar cuentas sin el enlace del correo.
+if (config.enableDevRoutes) {
   app.use('/api/dev/users', devUserRoutes);
   app.use('/api/dev/content', devContentRoutes);
 }

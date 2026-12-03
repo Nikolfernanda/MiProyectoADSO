@@ -1,0 +1,28 @@
+info:
+  name: 11 - Eliminar contenido (204)
+  type: http
+  seq: 11
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/dev/content/{{contentId}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Eliminar contenido (204 No Cntent)", function () {
+          expect(res.status).to.equal(204)
+        })
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  Envia: Una petión DELETE con el id del documento creado anteriormente {{contentId}}
+
+  Debe responder: 204 No Content

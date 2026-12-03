@@ -1,0 +1,34 @@
+info:
+  name: 02 - Publicados por tipo (200)
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/content/published?type=service"
+  params:
+    - name: type
+      value: service
+      type: query
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Publicados por tipo (200 OK)", function(){
+          expect(res.status).to.equal(200);
+          expect(res.body.success).to.equal(true);
+          expect(res.body.data).to.be.an("array")
+        })
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  Envía: una petición GET al catálogo público con el filtro type=service.
+
+  Debe responder: 200 OK con un arreglo de contenidos de tipo service.

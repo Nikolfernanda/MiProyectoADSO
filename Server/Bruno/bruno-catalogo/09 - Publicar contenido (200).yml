@@ -1,0 +1,33 @@
+info:
+  name: 09 - Publicar contenido (200)
+  type: http
+  seq: 9
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/dev/content/{{contentId}}"
+  body:
+    type: json
+    data: '{ "active": true }'
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Publicar contenido (200 OK)", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.success).to.equal(true);
+          expect(res.body.data.active).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  Envia: Una petición PATCH con un JSON para activar la propiedad del documento "active" (active=true)
+
+  Debe responder: 200 OK, success true y con data.active=ture
