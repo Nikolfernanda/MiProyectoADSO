@@ -9,6 +9,8 @@ const normalizeEmail = (email) => email.trim().toLowerCase();
 
 /**
  * Crea un usuario y devuelve sus datos públicos (incluido el UUID generado por PostgreSQL).
+ * SOLO para la ruta de laboratorio de la Sesión 09: su 409 "ya registrado" revela
+ * qué correos existen. El registro real usa createUserWithVerificationToken.
  */
 async function createUser({ email, passwordHash, role = 'user' }) {
   try {
@@ -28,6 +30,52 @@ async function createUser({ email, passwordHash, role = 'user' }) {
 }
 
 /**
+ * Registro (Sesión 11): crea el usuario PENDIENTE (is_verified = FALSE) y su token
+ * de verificación en UNA transacción. O se guardan los dos, o ninguno.
+ * Devuelve los datos públicos del usuario, o null si el correo ya estaba registrado.
+ */
+async function createUserWithVerificationToken({ email, passwordHash, tokenHash, expiresAt }) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // ON CONFLICT DO NOTHING: si el correo ya existe no se lanza error 23505,
+    // simplemente no se inserta nada y RETURNING devuelve 0 filas.
+    // El rol queda en su DEFAULT 'user': ningún dato del cliente decide el rol.
+    const { rows } = await client.query(
+      `INSERT INTO users (email, password_hash)
+       VALUES ($1, $2)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id, email, role, is_verified, created_at, updated_at`,
+      [normalizeEmail(email), passwordHash]
+    );
+
+    if (rows.length === 0) {
+      await client.query('ROLLBACK');
+      client.release(); // Conexión sana: vuelve al pool
+      return null;
+    }
+
+    const user = rows[0];
+    await client.query(
+      `INSERT INTO verification_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3)`,
+      [user.id, tokenHash, expiresAt]
+    );
+
+    await client.query('COMMIT');
+    client.release();
+    return user;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {}); // Si falla el token, tampoco queda el usuario
+    // release(err) DESCARTA la conexión en lugar de devolverla al pool:
+    // si quedó rota, la siguiente petición no la recibirá.
+    client.release(err);
+    throw err;
+  }
+}
+
+/**
  * Busca un usuario por correo. Devuelve null si no existe.
  */
 async function findByEmail(email) {
@@ -40,7 +88,6 @@ async function findByEmail(email) {
   );
   return rows[0] ?? null;
 }
-
 
 /**
  * Busca un usuario por su UUID. Devuelve null si no existe.
@@ -93,4 +140,10 @@ async function verifyUser(id) {
   }
 }
 
-export const UserRepository = { createUser, findByEmail, findById, verifyUser };
+export const UserRepository = {
+  createUser,
+  createUserWithVerificationToken,
+  findByEmail,
+  findById,
+  verifyUser
+};
