@@ -10,8 +10,12 @@ import { notFoundHandler, errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
+// Permitir interpretar parámetros anidados como type[$ne]
+app.set("query parser", "extended");
+
 // 0. No anunciar la tecnología del servidor (cabecera X-Powered-By: Express)
 app.disable('x-powered-by');
+
 
 // 1. Middlewares Globales de Infraestructura
 app.use(cors({
