@@ -33,23 +33,16 @@ export const config = Object.freeze({
 
   // Único origen autorizado por CORS (el frontend React de la Semana 4)
   clientUrl: process.env.CLIENT_URL,
-
-  // PostgreSQL Pool Config
   postgres: {
-    host: process.env.PG_HOST,
-    port: toInt(process.env.PG_PORT, 5432),
-    database: process.env.PG_DATABASE,
-    user: process.env.PG_USER,
-    password: process.env.PG_PASSWORD,
-    max: toInt(process.env.PG_MAX_POOL, 10),                 // Máximo de conexiones físicas abiertas
-    idleTimeoutMillis: toInt(process.env.PG_IDLE_TIMEOUT, 30000), // Cierra conexiones ociosas tras 30 s
-    connectionTimeoutMillis: 5000,                           // No esperar eternamente por una conexión libre
-    statement_timeout: 5000,                                 // Ninguna consulta puede tardar más de 5 s
-    idle_in_transaction_session_timeout: 10000               // Sesión 11: una transacción abierta y ociosa se corta a los 10 s
+    host: process.env.PG_HOST || 'localhost',
+    port: parseInt(process.env.PG_PORT || '5432', 10),
+    database: process.env.PG_DATABASE || 'adso_polyglot_db',
+    user: process.env.PG_USER || 'postgres',
+    password: process.env.PG_PASSWORD || '12345678',
+    max: parseInt(process.env.PG_MAX_POOL || '10', 10),
+    idleTimeoutMillis: parseInt(process.env.PG_IDLE_TIMEOUT || '30000', 10)
   },
-
-  // MongoDB Atlas Config
   mongo: {
-    uri: process.env.MONGO_URI
+    uri: process.env.MONGO_URI || 'mongodb://localhost:27017/adso_polyglot_db'
   }
 });
